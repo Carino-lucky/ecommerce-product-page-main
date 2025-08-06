@@ -49,7 +49,8 @@ function toggleCart() {
  * Also highlights the selected thumbnail.
  */
 function changeImage(el) {
-  document.getElementById("main-img").src = el.src; // Set main image to clicked thumbnail
+  const mainImgEl = document.getElementById("main-img");
+  mainImgEl.src = el.src; // Set main image to clicked thumbnail
 
   // Remove 'selected' class from all thumbnails
   document
@@ -58,7 +59,129 @@ function changeImage(el) {
 
   // Add 'selected' class to the clicked thumbnail
   el.classList.add("selected");
+
+  // Update currentImgIndex for lightbox sync
+  const idx = productImages.findIndex(img => el.src.includes(img));
+  if (idx !== -1) {
+    currentImgIndex = idx;
+  }
 }
 document.getElementById("mobile-menu").addEventListener("click", () => {
   document.getElementById("main-nav").classList.toggle("visible");
+});
+
+// Ensure mobile menu closes on link click
+const navLinks = document.querySelectorAll('.main-nav a');
+const mainNav = document.getElementById('main-nav');
+navLinks.forEach(link => {
+  link.addEventListener('click', () => {
+    if (mainNav.classList.contains('visible')) {
+      mainNav.classList.remove('visible');
+    }
+  });
+});
+
+// Keyboard navigation for gallery thumbnails
+const thumbnails = document.querySelectorAll('.thumbnails img');
+thumbnails.forEach((thumb, idx) => {
+  thumb.setAttribute('tabindex', '0');
+  thumb.setAttribute('aria-label', `Product image ${idx + 1}`);
+  thumb.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      changeImage(thumb);
+      thumb.focus();
+    }
+    if (e.key === 'ArrowRight') {
+      if (idx < thumbnails.length - 1) thumbnails[idx + 1].focus();
+    }
+    if (e.key === 'ArrowLeft') {
+      if (idx > 0) thumbnails[idx - 1].focus();
+    }
+  });
+});
+
+// Focus trap for lightbox
+lightbox.addEventListener('keydown', function(e) {
+  if (lightbox.style.display !== 'flex') return;
+  const focusable = [lightboxClose, lightboxPrev, lightboxNext];
+  let idx = focusable.indexOf(document.activeElement);
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    if (e.shiftKey) {
+      idx = (idx - 1 + focusable.length) % focusable.length;
+    } else {
+      idx = (idx + 1) % focusable.length;
+    }
+    focusable[idx].focus();
+  }
+});
+
+// Lightbox functionality
+const lightbox = document.getElementById('lightbox');
+const lightboxImg = document.getElementById('lightbox-img');
+const lightboxClose = document.getElementById('lightbox-close');
+const lightboxPrev = document.getElementById('lightbox-prev');
+const lightboxNext = document.getElementById('lightbox-next');
+const mainImg = document.getElementById('main-img');
+
+const productImages = [
+  '/images/image-product-1.jpg',
+  '/images/image-product-2.jpg',
+  '/images/image-product-3.jpg',
+  '/images/image-product-4.jpg'
+];
+let currentImgIndex = 0;
+
+function openLightbox(index) {
+  currentImgIndex = index;
+  lightboxImg.src = productImages[currentImgIndex];
+  lightbox.style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+  lightboxClose.focus();
+}
+function closeLightbox() {
+  lightbox.style.display = 'none';
+  document.body.style.overflow = '';
+}
+function showPrevImg() {
+  currentImgIndex = (currentImgIndex - 1 + productImages.length) % productImages.length;
+  lightboxImg.src = productImages[currentImgIndex];
+  // Sync main image and thumbnail
+  syncMainImageWithLightbox();
+}
+function showNextImg() {
+  currentImgIndex = (currentImgIndex + 1) % productImages.length;
+  lightboxImg.src = productImages[currentImgIndex];
+  // Sync main image and thumbnail
+  syncMainImageWithLightbox();
+}
+function syncMainImageWithLightbox() {
+  // Update main image
+  document.getElementById("main-img").src = productImages[currentImgIndex];
+  // Update selected thumbnail
+  document.querySelectorAll(".thumbnails img").forEach((img, idx) => {
+    if (img.src.includes(productImages[currentImgIndex])) {
+      img.classList.add("selected");
+    } else {
+      img.classList.remove("selected");
+    }
+  });
+}
+mainImg.addEventListener('click', function() {
+  // Find current image index
+  const idx = productImages.findIndex(img => mainImg.src.includes(img));
+  openLightbox(idx >= 0 ? idx : 0);
+});
+lightboxClose.addEventListener('click', closeLightbox);
+lightboxPrev.addEventListener('click', showPrevImg);
+lightboxNext.addEventListener('click', showNextImg);
+lightbox.addEventListener('click', function(e) {
+  if (e.target === lightbox) closeLightbox();
+});
+document.addEventListener('keydown', function(e) {
+  if (lightbox.style.display === 'flex') {
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft') showPrevImg();
+    if (e.key === 'ArrowRight') showNextImg();
+  }
 });
