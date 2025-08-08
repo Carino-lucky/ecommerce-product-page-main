@@ -1,187 +1,245 @@
-let quantity = 0;
-function updateQuantity(amount) {
-  quantity = Math.max(0, quantity + amount); // Prevents negative quantity
-  document.getElementById("qty").textContent = quantity; // Updates the quantity display
-}
-
-/**
- * Adds the selected quantity of items to the cart.
- * If quantity is 0, the function exits early.
- *  it displays the cart count and populates the cart content.
- *  it displays the cart count and populates the cart content.
- */
-function addToCart() {
-  if (quantity === 0) return; // Do nothing if no items are selected
-
-  // Show the cart count badge
-  document.getElementById("cart-count").style.display = "block";
-
-  // Update the cart count badge with the selected quantity
-  document.getElementById("cart-count").textContent = quantity;
-
-  // Populate the cart content with item details and a checkout button
-  document.getElementById("cart-content").innerHTML = `
-    <div style="display: flex; align-items: center; gap: 10px;">
-      <img src="/mnt/data/active-states-basket-empty.jpg" width="50" /> <!-- Product thumbnail -->
-      <div>
-        Fall Limited Edition Sneakers<br> <!-- Product name -->
-        $125.00 x ${quantity} = <strong>$${
-    125 * quantity
-  }.00</strong> <!-- Price calculation -->
-      </div>
-    </div>
-    <button style="width: 100%; margin-top: 15px; background: orange; border: none; color: white; padding: 10px; border-radius: 8px; cursor: pointer;">
-      Checkout
-    </button> <!-- Checkout button -->
-  `;
-}
-
-/**
- * for the visibility of the cart dropdown.
- * Adds or removes the 'active' class to show/hide the cart.
- */
-function toggleCart() {
-  document.getElementById("cart-dropdown").classList.toggle("active"); // Toggle cart visibility
-}
-
-/**
- * Changes the main product image when a thumbnail is clicked.
- * Also highlights the selected thumbnail.
- */
-function changeImage(el) {
-  const mainImgEl = document.getElementById("main-img");
-  mainImgEl.src = el.src; // Set main image to clicked thumbnail
-
-  // Remove 'selected' class from all thumbnails
-  document
-    .querySelectorAll(".thumbnails img")
-    .forEach((img) => img.classList.remove("selected"));
-
-  // Add 'selected' class to the clicked thumbnail
-  el.classList.add("selected");
-
-  // Update currentImgIndex for lightbox sync
-  const idx = productImages.findIndex(img => el.src.includes(img));
-  if (idx !== -1) {
-    currentImgIndex = idx;
-  }
-}
-document.getElementById("mobile-menu").addEventListener("click", () => {
-  document.getElementById("main-nav").classList.toggle("visible");
-});
-
-// Ensure mobile menu closes on link click
-const navLinks = document.querySelectorAll('.main-nav a');
-const mainNav = document.getElementById('main-nav');
-navLinks.forEach(link => {
-  link.addEventListener('click', () => {
-    if (mainNav.classList.contains('visible')) {
-      mainNav.classList.remove('visible');
-    }
-  });
-});
-
-// Keyboard navigation for gallery thumbnails
-const thumbnails = document.querySelectorAll('.thumbnails img');
-thumbnails.forEach((thumb, idx) => {
-  thumb.setAttribute('tabindex', '0');
-  thumb.setAttribute('aria-label', `Product image ${idx + 1}`);
-  thumb.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      changeImage(thumb);
-      thumb.focus();
-    }
-    if (e.key === 'ArrowRight') {
-      if (idx < thumbnails.length - 1) thumbnails[idx + 1].focus();
-    }
-    if (e.key === 'ArrowLeft') {
-      if (idx > 0) thumbnails[idx - 1].focus();
-    }
-  });
-});
-
-// Focus trap for lightbox
-lightbox.addEventListener('keydown', function(e) {
-  if (lightbox.style.display !== 'flex') return;
-  const focusable = [lightboxClose, lightboxPrev, lightboxNext];
-  let idx = focusable.indexOf(document.activeElement);
-  if (e.key === 'Tab') {
-    e.preventDefault();
-    if (e.shiftKey) {
-      idx = (idx - 1 + focusable.length) % focusable.length;
-    } else {
-      idx = (idx + 1) % focusable.length;
-    }
-    focusable[idx].focus();
-  }
-});
-
-// Lightbox functionality
-const lightbox = document.getElementById('lightbox');
-const lightboxImg = document.getElementById('lightbox-img');
-const lightboxClose = document.getElementById('lightbox-close');
-const lightboxPrev = document.getElementById('lightbox-prev');
-const lightboxNext = document.getElementById('lightbox-next');
-const mainImg = document.getElementById('main-img');
+// Product Image Gallery Interactivity
+const mainImage = document.getElementById("mainProductImage");
+const thumbnails = document.querySelectorAll(".gallery__thumbnails .thumbnail");
+const lightbox = document.querySelector(".lightbox");
+const lightboxMainImage = document.querySelector(".lightbox__main-image img");
+const lightboxThumbnails = document.querySelectorAll(
+  ".lightbox__thumbnails .thumbnail"
+);
+const lightboxClose = document.querySelector(".lightbox__close");
 
 const productImages = [
-  '/images/image-product-1.jpg',
-  '/images/image-product-2.jpg',
-  '/images/image-product-3.jpg',
-  '/images/image-product-4.jpg'
+  "images/image-product-1.jpg",
+  "images/image-product-2.jpg",
+  "images/image-product-3.jpg",
+  "images/image-product-4.jpg",
 ];
-let currentImgIndex = 0;
 
-function openLightbox(index) {
-  currentImgIndex = index;
-  lightboxImg.src = productImages[currentImgIndex];
-  lightbox.style.display = 'flex';
-  document.body.style.overflow = 'hidden';
-  lightboxClose.focus();
+let currentImageIndex = 0;
+
+function setMainImage(index) {
+  mainImage.src = productImages[index];
+  thumbnails.forEach((thumb, i) => {
+    thumb.classList.toggle("active", i === index);
+  });
+  // Sync lightbox if open
+  if (lightbox && !lightbox.hasAttribute("hidden")) {
+    setLightboxImage(index);
+  }
+  currentImageIndex = index;
 }
-function closeLightbox() {
-  lightbox.style.display = 'none';
-  document.body.style.overflow = '';
-}
-function showPrevImg() {
-  currentImgIndex = (currentImgIndex - 1 + productImages.length) % productImages.length;
-  lightboxImg.src = productImages[currentImgIndex];
-  // Sync main image and thumbnail
-  syncMainImageWithLightbox();
-}
-function showNextImg() {
-  currentImgIndex = (currentImgIndex + 1) % productImages.length;
-  lightboxImg.src = productImages[currentImgIndex];
-  // Sync main image and thumbnail
-  syncMainImageWithLightbox();
-}
-function syncMainImageWithLightbox() {
-  // Update main image
-  document.getElementById("main-img").src = productImages[currentImgIndex];
-  // Update selected thumbnail
-  document.querySelectorAll(".thumbnails img").forEach((img, idx) => {
-    if (img.src.includes(productImages[currentImgIndex])) {
-      img.classList.add("selected");
-    } else {
-      img.classList.remove("selected");
-    }
+
+function setLightboxImage(index) {
+  if (!lightboxMainImage) return;
+  lightboxMainImage.src = productImages[index];
+  lightboxThumbnails.forEach((thumb, i) => {
+    thumb.classList.toggle("active", i === index);
   });
 }
-mainImg.addEventListener('click', function() {
-  // Find current image index
-  const idx = productImages.findIndex(img => mainImg.src.includes(img));
-  openLightbox(idx >= 0 ? idx : 0);
+
+thumbnails.forEach((thumb, i) => {
+  thumb.addEventListener("click", () => {
+    setMainImage(i);
+  });
 });
-lightboxClose.addEventListener('click', closeLightbox);
-lightboxPrev.addEventListener('click', showPrevImg);
-lightboxNext.addEventListener('click', showNextImg);
-lightbox.addEventListener('click', function(e) {
-  if (e.target === lightbox) closeLightbox();
-});
-document.addEventListener('keydown', function(e) {
-  if (lightbox.style.display === 'flex') {
-    if (e.key === 'Escape') closeLightbox();
-    if (e.key === 'ArrowLeft') showPrevImg();
-    if (e.key === 'ArrowRight') showNextImg();
+
+// Lightbox open (desktop only)
+mainImage.addEventListener("click", () => {
+  if (window.innerWidth > 900 && lightbox) {
+    lightbox.removeAttribute("hidden");
+    setLightboxImage(currentImageIndex);
   }
 });
+
+// Lightbox thumbnail click
+lightboxThumbnails.forEach((thumb, i) => {
+  thumb.addEventListener("click", () => {
+    setLightboxImage(i);
+    setMainImage(i);
+  });
+});
+
+// Lightbox close
+if (lightboxClose) {
+  lightboxClose.addEventListener("click", () => {
+    lightbox.setAttribute("hidden", "");
+  });
+}
+
+// Lightbox next/prev
+const lightboxPrev = document.querySelector(".lightbox__prev");
+const lightboxNext = document.querySelector(".lightbox__next");
+if (lightboxPrev && lightboxNext) {
+  lightboxPrev.addEventListener("click", () => {
+    let idx =
+      (currentImageIndex - 1 + productImages.length) % productImages.length;
+    setLightboxImage(idx);
+    setMainImage(idx);
+  });
+  lightboxNext.addEventListener("click", () => {
+    let idx = (currentImageIndex + 1) % productImages.length;
+    setLightboxImage(idx);
+    setMainImage(idx);
+  });
+}
+
+// Cart Functionality
+const cartMinus = document.querySelector(".cart__minus");
+const cartPlus = document.querySelector(".cart__plus");
+const cartAmount = document.querySelector(".cart__amount");
+const cartAdd = document.querySelector(".cart__add");
+const cartModal = document.querySelector(".cart-modal");
+const cartModalContent = document.querySelector(".cart-modal__content");
+const cartModalCheckout = document.querySelector(".cart-modal__checkout");
+const cartButton = document.querySelector(".navbar__cart");
+const cartCount = document.querySelector(".cart__count");
+
+let quantity = 0;
+let cartItems = 0;
+
+function updateQuantityDisplay() {
+  cartAmount.textContent = quantity;
+}
+
+cartMinus.addEventListener("click", () => {
+  if (quantity > 0) quantity--;
+  updateQuantityDisplay();
+});
+
+cartPlus.addEventListener("click", () => {
+  quantity++;
+  updateQuantityDisplay();
+});
+
+function updateCartModal() {
+  cartModalContent.innerHTML = "";
+  if (cartItems === 0) {
+    cartModalContent.innerHTML =
+      '<p class="cart-modal__empty">Your cart is empty.</p>';
+    cartModalCheckout.hidden = true;
+    cartCount.hidden = true;
+  } else {
+    const price = 125;
+    const total = price * cartItems;
+    cartModalContent.innerHTML = `
+      <div class="cart-modal__item">
+        <img src="images/image-product-1-thumbnail.jpg" alt="Product thumbnail" style="width:50px; border-radius:8px; margin-right:1rem;">
+        <div style="flex:1;">
+          <p style="margin:0; color:var(--dark-grayish-blue);">Fall Limited Edition Sneakers</p>
+          <p style="margin:0; color:var(--dark-grayish-blue);">
+            $125.00 x ${cartItems} <b style="color:var(--very-dark-blue);">$${total.toFixed(
+      2
+    )}</b>
+          </p>
+        </div>
+        <button class="cart-modal__delete" aria-label="Remove from cart" style="background:none; border:none; cursor:pointer;">
+          <img src="images/icon-delete.svg" alt="Delete">
+        </button>
+      </div>
+    `;
+    cartModalCheckout.hidden = false;
+    cartCount.textContent = cartItems;
+    cartCount.hidden = false;
+    // Delete button
+    cartModalContent
+      .querySelector(".cart-modal__delete")
+      .addEventListener("click", () => {
+        cartItems = 0;
+        updateCartModal();
+      });
+  }
+}
+
+cartAdd.addEventListener("click", () => {
+  if (quantity > 0) {
+    cartItems = quantity;
+    updateCartModal();
+    quantity = 0;
+    updateQuantityDisplay();
+  }
+});
+
+cartButton.addEventListener("click", () => {
+  if (cartModal.hasAttribute("hidden")) {
+    updateCartModal();
+    cartModal.removeAttribute("hidden");
+  } else {
+    cartModal.setAttribute("hidden", "");
+  }
+});
+
+document.addEventListener("click", (e) => {
+  // Hide cart modal if clicking outside
+  if (!cartModal.contains(e.target) && !cartButton.contains(e.target)) {
+    cartModal.setAttribute("hidden", "");
+  }
+});
+
+// Mobile Menu Functionality
+const navbarMenu = document.querySelector(".navbar__menu");
+let mobileNavOverlay;
+
+function createMobileNav() {
+  if (document.querySelector(".mobile-nav-overlay")) return;
+  mobileNavOverlay = document.createElement("div");
+  mobileNavOverlay.className = "mobile-nav-overlay";
+  mobileNavOverlay.innerHTML = `
+    <nav class="mobile-nav" aria-label="Mobile Navigation">
+      <button class="mobile-nav__close" aria-label="Close menu">
+        <img src="images/icon-close.svg" alt="Close">
+      </button>
+      <ul>
+        <li><a href="#">Collections</a></li>
+        <li><a href="#">Men</a></li>
+        <li><a href="#">Women</a></li>
+        <li><a href="#">About</a></li>
+        <li><a href="#">Contact</a></li>
+      </ul>
+    </nav>
+  `;
+  document.body.appendChild(mobileNavOverlay);
+  setTimeout(() => mobileNavOverlay.classList.add("open"), 10);
+  // Close on overlay click or close button
+  mobileNavOverlay.addEventListener("click", (e) => {
+    if (e.target === mobileNavOverlay) closeMobileNav();
+  });
+  mobileNavOverlay
+    .querySelector(".mobile-nav__close")
+    .addEventListener("click", closeMobileNav);
+}
+
+function closeMobileNav() {
+  if (!mobileNavOverlay) return;
+  mobileNavOverlay.classList.remove("open");
+  setTimeout(() => {
+    if (mobileNavOverlay) {
+      mobileNavOverlay.remove();
+      mobileNavOverlay = null;
+    }
+  }, 200);
+}
+
+navbarMenu.addEventListener("click", createMobileNav);
+
+// Keyboard navigation for lightbox
+document.addEventListener("keydown", (e) => {
+  if (lightbox && !lightbox.hasAttribute("hidden")) {
+    if (e.key === "Escape") {
+      lightbox.setAttribute("hidden", "");
+    } else if (e.key === "ArrowLeft") {
+      let idx =
+        (currentImageIndex - 1 + productImages.length) % productImages.length;
+      setLightboxImage(idx);
+      setMainImage(idx);
+    } else if (e.key === "ArrowRight") {
+      let idx = (currentImageIndex + 1) % productImages.length;
+      setLightboxImage(idx);
+      setMainImage(idx);
+    }
+  }
+});
+
+// Initialize
+setMainImage(0);
+updateQuantityDisplay();
+updateCartModal();
